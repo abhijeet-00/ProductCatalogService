@@ -20,4 +20,5 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
     List<Product> findAllProducts();
     @EntityGraph(attributePaths = "category")
     Page<Product> findByPriceBetween(BigDecimal minPrice, BigDecimal maxPrice, Pageable pageable);
+    List<Product> findAllByState(State state);
 }
