@@ -21,4 +21,9 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
     @EntityGraph(attributePaths = "category")
     Page<Product> findByPriceBetween(BigDecimal minPrice, BigDecimal maxPrice, Pageable pageable);
     List<Product> findAllByState(State state);
+    @EntityGraph(attributePaths = "category")
+    @Query("select p from Product p where p.state = :state "
+            + "and (:word is null or p.name like :word or p.description like :word) "
+            + "and (:maxPrice is null or p.price <= :maxPrice)")
+    Page<Product> search(State state, String word, BigDecimal maxPrice, Pageable pageable);
 }
