@@ -270,17 +270,25 @@ public class ProductInventoryServiceTests {
 
     @Test
     void findAllProducts_returnsRepositoryList() {
+        PageRequest pageRequest = PageRequest.of(2, 5);
         List<Product> expectedProducts = List.of(buildProduct(UUID.randomUUID()), buildProduct(UUID.randomUUID()));
-        when(productRepository.findAllProducts()).thenReturn(expectedProducts);
+        when(productRepository.findAllProducts(pageRequest)).thenReturn(expectedProducts);
 
-        assertSame(expectedProducts, productInventoryService.findAllProducts());
+        List<Product> result = productInventoryService.findAllProducts(2, 5);
+
+        assertSame(expectedProducts, result);
+        verify(productRepository).findAllProducts(PageRequest.of(2, 5));
     }
 
     @Test
     void findAllProducts_noProducts_returnsEmptyList() {
-        when(productRepository.findAllProducts()).thenReturn(List.of());
+        PageRequest pageRequest = PageRequest.of(0, 20);
+        when(productRepository.findAllProducts(pageRequest)).thenReturn(List.of());
 
-        assertTrue(productInventoryService.findAllProducts().isEmpty());
+        List<Product> result = productInventoryService.findAllProducts(0, 20);
+
+        assertTrue(result.isEmpty());
+        verify(productRepository).findAllProducts(PageRequest.of(0, 20));
     }
 
     // ---------- findProductsBetweenMinAndMaxPrice ----------

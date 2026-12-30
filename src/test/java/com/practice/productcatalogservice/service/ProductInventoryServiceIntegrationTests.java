@@ -19,6 +19,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.UUID;
@@ -249,7 +250,7 @@ public class ProductInventoryServiceIntegrationTests {
         productInventoryService.deleteProduct(removed.getId());
         flushAndClear();
 
-        List<Product> products = productInventoryService.findAllProducts();
+        List<Product> products = productInventoryService.findAllProducts(0, 20);
 
         assertEquals(2, products.size());
         // The custom LEFT JOIN FETCH query must initialise the category association.
@@ -257,8 +258,37 @@ public class ProductInventoryServiceIntegrationTests {
     }
 
     @Test
+    void findAllProducts_paginatesWithoutOverlapOrLoss() {
+        List<Product> saved = new ArrayList<>();
+        for (int i = 1; i <= 5; i++) {
+            saved.add(productInventoryService.createProduct(
+                    buildProductDto("Page Product " + i, "10.00", "Fetch Category", "Fetch description")));
+        }
+        flushAndClear();
+
+        List<Product> firstPage = productInventoryService.findAllProducts(0, 2);
+        List<Product> secondPage = productInventoryService.findAllProducts(1, 2);
+        List<Product> thirdPage = productInventoryService.findAllProducts(2, 2);
+
+        assertEquals(2, firstPage.size());
+        assertEquals(2, secondPage.size());
+        assertEquals(1, thirdPage.size());
+
+        List<UUID> combinedIds = new ArrayList<>();
+        firstPage.forEach(product -> combinedIds.add(product.getId()));
+        secondPage.forEach(product -> combinedIds.add(product.getId()));
+        thirdPage.forEach(product -> combinedIds.add(product.getId()));
+
+        assertEquals(5, combinedIds.stream().distinct().count());
+        assertTrue(combinedIds.containsAll(saved.stream().map(Product::getId).toList()));
+        firstPage.forEach(product -> assertNotNull(product.getCategory()));
+        secondPage.forEach(product -> assertNotNull(product.getCategory()));
+        thirdPage.forEach(product -> assertNotNull(product.getCategory()));
+    }
+
+    @Test
     void findAllProducts_emptyTable_returnsEmptyList() {
-        assertTrue(productInventoryService.findAllProducts().isEmpty());
+        assertTrue(productInventoryService.findAllProducts(0, 20).isEmpty());
     }
 
     // ---------- findProductsBetweenMinAndMaxPrice ----------

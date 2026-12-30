@@ -257,21 +257,72 @@ public class ProductControllerTests {
 
     @Test
     void findAllProducts_productsExist_returnsList() throws Exception {
-        when(productService.findAllProducts()).thenReturn(List.of(buildProduct(UUID.randomUUID()), buildProduct(UUID.randomUUID())));
+        when(productService.findAllProducts(0, 20)).thenReturn(List.of(buildProduct(UUID.randomUUID()), buildProduct(UUID.randomUUID())));
 
         mockMvc.perform(get("/products/all"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].name").value("Mascara"))
                 .andExpect(jsonPath("$.length()").value(2));
+
+        verify(productService).findAllProducts(0, 20);
     }
 
     @Test
     void findAllProducts_noProducts_returnsEmptyList() throws Exception {
-        when(productService.findAllProducts()).thenReturn(List.of());
+        when(productService.findAllProducts(0, 20)).thenReturn(List.of());
 
         mockMvc.perform(get("/products/all"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void findAllProducts_explicitPageAndSize_forwardsParams() throws Exception {
+        when(productService.findAllProducts(2, 5)).thenReturn(List.of(buildProduct(UUID.randomUUID())));
+
+        mockMvc.perform(get("/products/all").param("page", "2").param("size", "5"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].name").value("Mascara"))
+                .andExpect(jsonPath("$.length()").value(1));
+
+        verify(productService).findAllProducts(2, 5);
+    }
+
+    @Test
+    void findAllProducts_negativePageAndZeroSize_clampsToZeroAndOne() throws Exception {
+        when(productService.findAllProducts(0, 1)).thenReturn(List.of());
+
+        mockMvc.perform(get("/products/all").param("page", "-3").param("size", "0"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+
+        verify(productService).findAllProducts(0, 1);
+    }
+
+    @Test
+    void findAllProducts_oversizedSize_capsAt100() throws Exception {
+        when(productService.findAllProducts(1, 100)).thenReturn(List.of());
+
+        mockMvc.perform(get("/products/all").param("page", "1").param("size", "500"))
+                .andExpect(status().isOk());
+
+        verify(productService).findAllProducts(1, 100);
+    }
+
+    @Test
+    void findAllProducts_nonNumericPage_returns400() throws Exception {
+        mockMvc.perform(get("/products/all").param("page", "abc").param("size", "20"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(productService);
+    }
+
+    @Test
+    void findAllProducts_nonNumericSize_returns400() throws Exception {
+        mockMvc.perform(get("/products/all").param("page", "0").param("size", "abc"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(productService);
     }
 
     // ---------- GET /products/search ----------
