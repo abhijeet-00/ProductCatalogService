@@ -97,8 +97,10 @@ public class ProductController {
     }
 
     @GetMapping("/all")
-    public ResponseEntity<List<ProductDto>> findAllProducts() {
-        List<ProductDto> productDtos = iProductService.findAllProducts().stream().map(this::from).toList();
+    public ResponseEntity<List<ProductDto>> findAllProducts(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+        int safePage = Math.max(page, 0);
+        int safeSize = Math.max(Math.min(100, size), 1);
+        List<ProductDto> productDtos = iProductService.findAllProducts(safePage, safeSize).stream().map(this::from).toList();
         return new ResponseEntity<>(productDtos, HttpStatus.OK);
     }
 

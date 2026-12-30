@@ -17,6 +17,6 @@ public interface IProductService {
     Product updateProduct(ProductDto productDto);
     int loadAllProducts();
     Page<Product> getAllProducts(Pageable pageable);
-    List<Product> findAllProducts();
+    List<Product> findAllProducts(int page, int size);
     Page<Product> findProductsBetweenMinAndMaxPrice(BigDecimal minPrice, BigDecimal maxPrice, Pageable pageable);
 }

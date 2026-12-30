@@ -9,6 +9,7 @@ import com.practice.productcatalogservice.repository.CategoryRepository;
 import com.practice.productcatalogservice.repository.ProductRepository;
 import org.springframework.context.annotation.Primary;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
@@ -111,8 +112,8 @@ public class ProductInventoryService implements IProductService{
     }
 
     @Override
-    public List<Product> findAllProducts() {
-        return productRepository.findAllProducts();
+    public List<Product> findAllProducts(int page, int size) {
+        return productRepository.findAllProducts(PageRequest.of(page, size));
     }
 
     @Override
